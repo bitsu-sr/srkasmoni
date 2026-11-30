@@ -4,6 +4,7 @@ import type { Group } from '../types/member'
 import type { Bank } from '../types/bank'
 import { groupService } from '../services/groupService'
 import { bankService } from '../services/bankService'
+import { paymentSlotService } from '../services/paymentSlotService'
 import { useState, useEffect, useCallback } from 'react'
 import './PaymentFilters.css'
 
@@ -16,6 +17,7 @@ interface PaymentFiltersProps {
 const PaymentFilters = ({ filters, onFiltersChange, onClearFilters }: PaymentFiltersProps) => {
   const [groups, setGroups] = useState<Group[]>([])
   const [banks, setBanks] = useState<Bank[]>([])
+  const [slotMonths, setSlotMonths] = useState<string[]>([])
   const [isExpanded, setIsExpanded] = useState(false)
   const [searchValue, setSearchValue] = useState(filters.search || '')
   // Store the timeout ID to be able to cancel it
@@ -24,6 +26,7 @@ const PaymentFilters = ({ filters, onFiltersChange, onClearFilters }: PaymentFil
   useEffect(() => {
     loadGroups()
     loadBanks()
+    loadSlotMonths()
   }, [])
 
   // Cleanup timeout on unmount
@@ -55,6 +58,15 @@ const PaymentFilters = ({ filters, onFiltersChange, onClearFilters }: PaymentFil
       setBanks(banksData)
     } catch (error) {
       console.error('Failed to load banks:', error)
+    }
+  }
+
+  const loadSlotMonths = async () => {
+    try {
+      const months = await paymentSlotService.getDistinctSlotMonths()
+      setSlotMonths(months)
+    } catch (error) {
+      console.error('Failed to load slot months:', error)
     }
   }
 
@@ -199,6 +211,22 @@ const PaymentFilters = ({ filters, onFiltersChange, onClearFilters }: PaymentFil
                 {groups.map(group => (
                   <option key={group.id} value={group.id}>
                     {group.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Slot Filter */}
+            <div className="payment-filters-group">
+              <label>Slot</label>
+              <select
+                value={filters.slotMonth || ''}
+                onChange={(e) => handleFilterChange('slotMonth', e.target.value || undefined)}
+              >
+                <option value="">All Slots</option>
+                {slotMonths.map(month => (
+                  <option key={month} value={month}>
+                    {paymentSlotService.formatMonthDate(month)}
                   </option>
                 ))}
               </select>

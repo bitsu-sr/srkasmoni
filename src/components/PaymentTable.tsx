@@ -6,6 +6,19 @@ import { formatPaymentDate } from '../utils/dateUtils'
 import PaymentStatusEditor from './PaymentStatusEditor'
 import './PaymentTable.css'
 
+export type PaymentSortField =
+  | 'paymentDate'
+  | 'firstName'
+  | 'lastName'
+  | 'group'
+  | 'slot'
+  | 'amount'
+  | 'senderBank'
+  | 'receiverBank'
+  | 'status'
+
+export type SortDirection = 'asc' | 'desc'
+
 interface PaymentTableProps {
   payments: Payment[]
   onEdit?: (payment: Payment) => void
@@ -14,13 +27,23 @@ interface PaymentTableProps {
   onStatusUpdate?: (updatedPayment: Payment) => void
   onGenerateReceipt?: (payment: Payment) => void
   canManagePayments?: boolean
+  sortField?: PaymentSortField | null
+  sortDirection?: SortDirection
+  onSort?: (field: PaymentSortField) => void
 }
 
-const PaymentTable = ({ payments, onEdit, onDelete, onView, onStatusUpdate, onGenerateReceipt, canManagePayments = false }: PaymentTableProps) => {
-
-
-
-
+const PaymentTable = ({
+  payments,
+  onEdit,
+  onDelete,
+  onView,
+  onStatusUpdate,
+  onGenerateReceipt,
+  canManagePayments = false,
+  sortField = null,
+  sortDirection = 'asc',
+  onSort
+}: PaymentTableProps) => {
   const formatAmount = (amount: number) => {
     return `SRD ${amount.toLocaleString()}`
   }
@@ -40,6 +63,28 @@ const PaymentTable = ({ payments, onEdit, onDelete, onView, onStatusUpdate, onGe
     )
   }
 
+  const renderHeader = (field: PaymentSortField, label: string) => {
+    if (!onSort) {
+      return <th>{label}</th>
+    }
+
+    return (
+      <th
+        className="sortable"
+        aria-sort={sortField === field ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
+      >
+        <button type="button" className="sort-header-btn" onClick={() => onSort(field)}>
+          {label}
+          {sortField === field && (
+            <span className="sort-indicator" aria-hidden="true">
+              {sortDirection === 'asc' ? '↑' : '↓'}
+            </span>
+          )}
+        </button>
+      </th>
+    )
+  }
+
   if (payments.length === 0) {
     return (
       <div className="payment-table-empty-state">
@@ -54,15 +99,15 @@ const PaymentTable = ({ payments, onEdit, onDelete, onView, onStatusUpdate, onGe
         <table className="payment-table">
           <thead>
             <tr>
-              <th>Payment Date</th>
-              <th>First Name</th>
-              <th>Last Name</th>
-              <th>Group</th>
-              <th>Slot</th>
-              <th>Amount</th>
-              <th>Sender's Bank</th>
-              <th>Receiver's Bank</th>
-              <th>Status</th>
+              {renderHeader('paymentDate', 'Payment Date')}
+              {renderHeader('firstName', 'First Name')}
+              {renderHeader('lastName', 'Last Name')}
+              {renderHeader('group', 'Group')}
+              {renderHeader('slot', 'Slot')}
+              {renderHeader('amount', 'Amount')}
+              {renderHeader('senderBank', "Sender's Bank")}
+              {renderHeader('receiverBank', "Receiver's Bank")}
+              {renderHeader('status', 'Status')}
               <th>Actions</th>
             </tr>
           </thead>

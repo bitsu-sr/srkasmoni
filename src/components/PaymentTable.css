@@ -27,6 +27,36 @@
   white-space: nowrap;
 }
 
+.payment-table th.sortable {
+  padding: 0;
+}
+
+.payment-table .sort-header-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 16px 12px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.payment-table .sort-header-btn:hover,
+.payment-table .sort-header-btn:focus-visible {
+  background: #eef2f7;
+  outline: none;
+}
+
+.payment-table .sort-indicator {
+  margin-left: 6px;
+  color: #1d4ed8;
+}
+
 .payment-table td {
   padding: 16px 12px;
   border-bottom: 1px solid var(--border);

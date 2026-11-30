@@ -43,6 +43,8 @@ const Payouts: React.FC = () => {
   const isAdminUser = user?.role === 'admin' || user?.role === 'super_user'
   const canManagePayoutDetails = user?.role === 'admin'
   const [currentUserMemberId, setCurrentUserMemberId] = useState<number | null>(null)
+  const [memberContextReady, setMemberContextReady] = useState(isAdminUser)
+  const fetchRequestIdRef = useRef(0)
   
   // State for data
   const [payouts, setPayouts] = useState<Payout[]>([])
@@ -134,8 +136,11 @@ const Payouts: React.FC = () => {
     // Fallback calculation for payouts without stored calculated amount
     const baseAmount = payout.monthlyAmount * payout.duration
     
-    // Use current modal state if this is the selected payout, otherwise use payout object values
-    const isSelectedPayout = selectedPayout && selectedPayout.id === payout.id
+    // Use current modal state only for the open payout (match by slotId — many unsaved rows share id 0)
+    const isSelectedPayout =
+      isDetailsModalOpen &&
+      selectedPayout !== null &&
+      selectedPayout.slotId === payout.slotId
     
     const lastSlotDeduction = isSelectedPayout 
       ? (lastSlotPaid ? 0 : payout.monthlyAmount)
@@ -204,12 +209,14 @@ const Payouts: React.FC = () => {
   const currentPayouts = filteredPayouts.slice(startIndex, endIndex)
 
   // Fetch current user's member ID
-  const fetchCurrentUserMemberId = async () => {
+  const fetchCurrentUserMemberId = useCallback(async () => {
     if (!user || isAdminUser) {
       setCurrentUserMemberId(null)
+      setMemberContextReady(true)
       return
     }
 
+    setMemberContextReady(false)
     try {
       const { data: memberData, error } = await supabase
         .from('members')
@@ -224,15 +231,27 @@ const Payouts: React.FC = () => {
       }
     } catch (error) {
       setCurrentUserMemberId(null)
+    } finally {
+      setMemberContextReady(true)
     }
-  }
+  }, [user, isAdminUser])
 
-  // Fetch payouts data
-  const fetchPayouts = async (month?: string) => {
+  // Fetch payouts data (ignores outdated responses from overlapping requests)
+  const fetchPayouts = useCallback(async (month?: string, options?: { silent?: boolean }) => {
+    const requestId = ++fetchRequestIdRef.current
+    const targetMonth = month || selectedMonth
+    const silent = options?.silent === true
+
     try {
-      setLoading(true)
-      const targetMonth = month || selectedMonth
+      if (!silent) {
+        setLoading(true)
+      }
+      setError(null)
       let payoutsData = await payoutService.getAllPayouts(targetMonth)
+
+      if (requestId !== fetchRequestIdRef.current) {
+        return null
+      }
       
       // Filter payouts based on user role
       if (!isAdminUser && currentUserMemberId !== null) {
@@ -241,12 +260,27 @@ const Payouts: React.FC = () => {
       
       setPayouts(payoutsData)
       // Don't set filteredPayouts here - let applyFilters handle it with proper sorting
+      return payoutsData
     } catch (err) {
+      if (requestId !== fetchRequestIdRef.current) {
+        return null
+      }
       setError('Failed to load payouts')
+      return null
     } finally {
-      setLoading(false)
+      if (requestId === fetchRequestIdRef.current && !silent) {
+        setLoading(false)
+      }
     }
-  }
+  }, [selectedMonth, isAdminUser, currentUserMemberId])
+
+  const closeDetailsModal = useCallback(() => {
+    setIsDetailsModalOpen(false)
+    setSelectedPayout(null)
+    setPaymentError(null)
+    setPdfError(null)
+    setShowPdfSuccess(false)
+  }, [])
 
   // Apply filters
   const applyFilters = useCallback(() => {
@@ -344,13 +378,17 @@ const Payouts: React.FC = () => {
     })
 
     setFilteredPayouts(filtered)
-    setCurrentPage(1)
-  }, [payouts, filterType, filterValue, statusFilter, sortField, sortDirection, selectedPayout, lastSlotPaid, adminFeePaid, settledDeductionEnabled, settledDeductionAmount, additionalCost])
+  }, [payouts, filterType, filterValue, statusFilter, sortField, sortDirection, selectedPayout, isDetailsModalOpen, lastSlotPaid, adminFeePaid, settledDeductionEnabled, settledDeductionAmount, additionalCost])
 
   // Handle filter changes
   useEffect(() => {
     applyFilters()
   }, [applyFilters])
+
+  // Reset to first page only when filters/sort change (not on silent data refresh)
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [filterType, filterValue, statusFilter, sortField, sortDirection, selectedMonth])
 
   // Save calculated amount to database
   const saveCalculatedAmountToDatabase = async (calculatedAmount: number, settledDeductionEnabled: boolean) => {
@@ -382,19 +420,6 @@ const Payouts: React.FC = () => {
     }
   }
 
-  // Update payouts array when additional cost changes for selected payout
-  useEffect(() => {
-    if (selectedPayout) {
-      setPayouts(prevPayouts => 
-        prevPayouts.map(payout => 
-          payout.id === selectedPayout.id 
-            ? { ...payout, additionalCost: additionalCost }
-            : payout
-        )
-      )
-    }
-  }, [additionalCost, selectedPayout])
-
   // Save calculated amount to database when calculation changes
   useEffect(() => {
     if (selectedPayout && isDetailsModalOpen) {
@@ -403,25 +428,29 @@ const Payouts: React.FC = () => {
     }
   }, [selectedPayout, isDetailsModalOpen, lastSlotPaid, adminFeePaid, settledDeductionEnabled, settledDeductionAmount, additionalCost])
 
-  // Load data on component mount
+  // Resolve member context once auth is ready
   useEffect(() => {
-    fetchPayouts()
     fetchCurrentUserMemberId()
-  }, [])
+  }, [fetchCurrentUserMemberId])
 
-  // Refetch payouts when member ID changes
+  // Single fetch path: wait for member context, then load for the selected month
   useEffect(() => {
-    if (currentUserMemberId !== null || isAdminUser) {
-      fetchPayouts()
+    if (!memberContextReady) {
+      return
     }
-  }, [currentUserMemberId, isAdminUser])
+    fetchPayouts(selectedMonth)
+  }, [memberContextReady, selectedMonth, fetchPayouts])
 
-  // Refetch payouts when selected month changes
+  // Refresh when returning to this tab so payment counts stay current
   useEffect(() => {
-    if (currentUserMemberId !== null || isAdminUser) {
-      fetchPayouts(selectedMonth)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && memberContextReady) {
+        fetchPayouts(selectedMonth, { silent: true })
+      }
     }
-  }, [selectedMonth])
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [memberContextReady, selectedMonth, fetchPayouts])
 
   // Handle sorting
   const handleSort = (field: SortField) => {
@@ -772,20 +801,14 @@ const Payouts: React.FC = () => {
       setPayoutDetails(savedDetails)
       setPayoutDetailsExist(true)
       
-      // Update the payouts list to reflect the changes
-      setPayouts(prevPayouts => 
-        prevPayouts.map(p => 
-          p.slotId === selectedPayout.slotId 
-            ? { 
-                ...p, 
-                lastSlot: lastSlotPaid,
-                administrationFee: adminFeePaid,
-                additionalCost: additionalCost,
-                payout: savedDetails.payout // Update payout status to reflect if it was marked as paid
-              }
-            : p
-        )
-      )
+      // Refresh table from DB so To Receive / status reflect the latest saved values
+      const refreshed = await fetchPayouts(selectedMonth, { silent: true })
+      if (refreshed) {
+        const updated = refreshed.find(p => p.slotId === selectedPayout.slotId)
+        if (updated) {
+          setSelectedPayout(updated)
+        }
+      }
       
       // Show success message (you can implement a toast notification here)
       console.log('Payout details saved successfully')
@@ -867,14 +890,14 @@ const Payouts: React.FC = () => {
       setPayoutDetails(savedDetails)
       setIsPayoutPaid(newPayoutStatus)
       
-      // Update the payouts list to reflect the change
-      setPayouts(prevPayouts => 
-        prevPayouts.map(p => 
-          p.slotId === selectedPayout.slotId 
-            ? { ...p, payout: newPayoutStatus }
-            : p
-        )
-      )
+      // Refresh table from DB so paid/unpaid status stays in sync
+      const refreshed = await fetchPayouts(selectedMonth, { silent: true })
+      if (refreshed) {
+        const updated = refreshed.find(p => p.slotId === selectedPayout.slotId)
+        if (updated) {
+          setSelectedPayout(updated)
+        }
+      }
       
       console.log(`Payout status ${newPayoutStatus ? 'marked as paid' : 'undone'} successfully`)
       
@@ -1372,7 +1395,7 @@ const Payouts: React.FC = () => {
                 </div>
               </div>
               <button 
-                onClick={() => setIsDetailsModalOpen(false)}
+                onClick={closeDetailsModal}
                 className="payouts-modal-close-btn"
               >
                 <XCircle className="payouts-modal-close-icon" />
@@ -1630,7 +1653,7 @@ const Payouts: React.FC = () => {
                 </div>
                 <div className="payouts-modal-footer-buttons">
                 <button 
-                  onClick={() => setIsDetailsModalOpen(false)}
+                  onClick={closeDetailsModal}
                   className="payouts-modal-cancel-btn"
                 >
                   Cancel

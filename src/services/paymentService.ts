@@ -40,6 +40,22 @@ export const paymentService = {
     if (filters?.groupId) {
       query = query.eq('group_id', filters.groupId)
     }
+    if (filters?.slotMonth) {
+      const { data: slotRows, error: slotError } = await supabase
+        .from('payment_slots')
+        .select('id')
+        .eq('month_date', filters.slotMonth)
+
+      if (slotError) {
+        throw new Error(`Failed to fetch slots for filter: ${slotError.message}`)
+      }
+
+      const slotIds = (slotRows || []).map((slot: { id: number }) => slot.id)
+      if (slotIds.length === 0) {
+        return []
+      }
+      query = query.in('slot_id', slotIds)
+    }
     if (filters?.memberId) {
       query = query.eq('member_id', filters.memberId)
     }

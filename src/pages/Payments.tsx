@@ -4,7 +4,7 @@ import type { Payment, PaymentFormData, PaymentStats, PaymentFilters as PaymentF
 import { paymentService } from '../services/paymentService'
 import PaymentModal from '../components/PaymentModal'
 import PaymentDetails from '../components/PaymentDetails'
-import PaymentTable from '../components/PaymentTable'
+import PaymentTable, { type PaymentSortField, type SortDirection } from '../components/PaymentTable'
 import PaymentFilters from '../components/PaymentFilters'
 import PaymentPieChart from '../components/PaymentPieChart'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
@@ -70,6 +70,10 @@ const Payments = () => {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+
+  // Sort state
+  const [sortField, setSortField] = useState<PaymentSortField | null>(null)
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc')
 
   // Load payments and stats on component mount
   useEffect(() => {
@@ -379,11 +383,57 @@ const Payments = () => {
     setCurrentPage(1) // Reset to first page when page size changes
   }
 
+  const handleSort = (field: PaymentSortField) => {
+    if (sortField === field) {
+      setSortDirection(current => (current === 'asc' ? 'desc' : 'asc'))
+      return
+    }
+    setSortField(field)
+    setSortDirection('asc')
+  }
+
+  const compareSortValues = (a: string | number, b: string | number, direction: SortDirection): number => {
+    const factor = direction === 'asc' ? 1 : -1
+    if (typeof a === 'number' && typeof b === 'number') {
+      return (a - b) * factor
+    }
+    return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) * factor
+  }
+
+  const getSortValue = (payment: Payment, field: PaymentSortField): string | number => {
+    switch (field) {
+      case 'paymentDate':
+        return payment.paymentDate || ''
+      case 'firstName':
+        return payment.member?.firstName || ''
+      case 'lastName':
+        return payment.member?.lastName || ''
+      case 'group':
+        return payment.group?.name || ''
+      case 'slot':
+        return payment.slot?.monthDate || ''
+      case 'amount':
+        return payment.amount
+      case 'senderBank':
+        return payment.paymentMethod === 'bank_transfer' ? (payment.senderBank?.name || '') : ''
+      case 'receiverBank':
+        return payment.paymentMethod === 'bank_transfer' ? (payment.receiverBank?.name || '') : ''
+      case 'status':
+        return payment.status || ''
+    }
+  }
+
+  const sortedPayments = sortField
+    ? [...payments].sort((a, b) =>
+        compareSortValues(getSortValue(a, sortField), getSortValue(b, sortField), sortDirection)
+      )
+    : payments
+
   // Calculate pagination values
-  const totalPages = Math.ceil(payments.length / pageSize)
+  const totalPages = Math.ceil(sortedPayments.length / pageSize)
   const startIndex = (currentPage - 1) * pageSize
   const endIndex = startIndex + pageSize
-  const currentPageData = payments.slice(startIndex, endIndex)
+  const currentPageData = sortedPayments.slice(startIndex, endIndex)
 
   const handleClearFilters = () => {
     setFilters({ paymentMonth: new Date().toISOString().substring(0,7) })
@@ -559,6 +609,9 @@ const Payments = () => {
               onStatusUpdate={handleStatusUpdate}
               onGenerateReceipt={handleGenerateReceiptFromTable}
               canManagePayments={canManagePayments}
+              sortField={sortField}
+              sortDirection={sortDirection}
+              onSort={handleSort}
             />
           )}
         </div>

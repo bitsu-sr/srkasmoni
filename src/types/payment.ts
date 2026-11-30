@@ -48,6 +48,7 @@ export interface PaymentFilters {
   status?: string
   paymentMethod?: string
   groupId?: number
+  slotMonth?: string
   memberId?: number
   startDate?: string
   endDate?: string

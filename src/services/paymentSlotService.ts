@@ -413,6 +413,31 @@ export const paymentSlotService = {
     return data?.monthly_amount || 0
   },
 
+  // Get distinct slot month dates (YYYY-MM) for filters
+  async getDistinctSlotMonths(): Promise<string[]> {
+    try {
+      const { data, error } = await supabase
+        .from('payment_slots')
+        .select('month_date')
+        .order('month_date', { ascending: false })
+
+      if (error) {
+        throw new Error(`Failed to fetch slot months: ${error.message}`)
+      }
+
+      const months = new Set<string>()
+      for (const row of data || []) {
+        if (row.month_date) {
+          months.add(row.month_date)
+        }
+      }
+      return Array.from(months).sort((a, b) => b.localeCompare(a))
+    } catch (error) {
+      console.error('Error in getDistinctSlotMonths:', error)
+      throw error
+    }
+  },
+
   // Format month date for display (MM-YYYY)
   formatMonthDate(monthDate: string): string {
     if (!monthDate || monthDate.length !== 7) {
