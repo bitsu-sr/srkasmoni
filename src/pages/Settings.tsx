@@ -6,6 +6,7 @@ import type { Bank, BankFormData } from '../types/bank'
 import { bankService } from '../services/bankService'
 import { signupSettingsService } from '../services/signupSettingsService'
 import BankModal from '../components/BankModal'
+import BankLogo from '../components/BankLogo'
 import DeleteConfirmModal from '../components/DeleteConfirmModal'
 import { PerformanceSettingsSection } from '../components/PerformanceSettingsSection'
 import './Settings.css'
@@ -112,7 +113,7 @@ const Settings = () => {
       const banksData = await bankService.getAllBanks()
       setBanks(banksData)
     } catch (err) {
-      setError('Failed to load banks')
+      setError(t('settings.banks.loadError'))
       console.error('Error loading banks:', err)
     } finally {
       setLoading(false)
@@ -137,13 +138,14 @@ const Settings = () => {
       } else if (selectedBank) {
         await bankService.updateBank(selectedBank.id, bankData)
       }
-      
+
       setShowBankModal(false)
       setSelectedBank(null)
-      loadBanks() // Refresh the banks list
+      setError('')
+      loadBanks()
     } catch (err) {
-      setError('Failed to save bank')
       console.error('Error saving bank:', err)
+      throw err
     }
   }
 
@@ -156,7 +158,7 @@ const Settings = () => {
       setSelectedBank(null)
       loadBanks() // Refresh the banks list
     } catch (err) {
-      setError('Failed to delete bank')
+      setError(t('settings.banks.deleteError'))
       console.error('Error deleting bank:', err)
     }
   }
@@ -633,32 +635,35 @@ const Settings = () => {
             {activeTab === 'banks' && (
               <div className="settings-tab">
                 <div className="tab-header">
-                  <h2>Manage Banks</h2>
+                  <h2>{t('settings.banks.title')}</h2>
                   <button 
                     className="btn btn-compact" 
                     onClick={() => openBankModal('create')}
                     style={{ width: 'fit-content', minWidth: 'auto' }}
                   >
                     <Plus size={16} />
-                    Add New Bank
+                    {t('settings.banks.addBank')}
                   </button>
                 </div>
 
                 <div className="banks-section">
                   {loading ? (
-                    <p>Loading banks...</p>
+                    <p>{t('settings.banks.loading')}</p>
                   ) : error ? (
                     <p style={{ color: 'red' }}>{error}</p>
                   ) : banks.length === 0 ? (
-                    <p>No banks added yet. Add one to get started!</p>
+                    <p>{t('settings.banks.empty')}</p>
                   ) : (
                     <div className="bank-list">
                       {banks.map((bank) => (
                         <div key={bank.id} className="bank-item">
-                          <div className="bank-info">
-                            <h3>{bank.name}</h3>
-                            <p className="bank-short-name">{bank.shortName}</p>
-                            <p className="bank-address">{bank.address}</p>
+                          <div className="bank-item-main">
+                            <BankLogo name={bank.name} logoUrl={bank.logoUrl} />
+                            <div className="bank-info">
+                              <h3>{bank.name}</h3>
+                              <p className="bank-short-name">{bank.shortName}</p>
+                              <p className="bank-address">{bank.address}</p>
+                            </div>
                           </div>
                           <div className="bank-actions">
                             <button className="btn btn-sm btn-secondary" onClick={() => openBankModal('edit', bank)}>

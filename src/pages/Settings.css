@@ -540,6 +540,15 @@ input:checked + .toggle-slider:before {
   border: 1px solid var(--border);
   border-radius: 8px;
   transition: all 0.2s ease;
+  gap: 16px;
+}
+
+.bank-item-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
 }
 
 .bank-item:hover {

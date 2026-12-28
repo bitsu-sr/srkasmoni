@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { PerformanceSettingsProvider } from './contexts/PerformanceSettingsContext'
 import { LanguageProvider } from './contexts/LanguageContext'
@@ -27,8 +28,9 @@ import UserManagement from './pages/UserManagement'
 import UserProfile from './pages/UserProfile'
 import Messaging from './pages/Messaging'
 import LoginLogs from './pages/LoginLogs'
-import PaymentModalTest from './pages/PaymentModalTest'
 import FinancialManagement from './pages/FinancialManagement'
+
+const PaymentModalTest = lazy(() => import('./pages/PaymentModalTest'))
 
 import './App.css'
 
@@ -129,7 +131,9 @@ function App() {
                   } />
                   <Route path="/payment-modal-test" element={
                     <ProtectedRoute requireAdmin={true}>
-                      <PaymentModalTest />
+                      <Suspense fallback={null}>
+                        <PaymentModalTest />
+                      </Suspense>
                     </ProtectedRoute>
                   } />
                   <Route path="/financial-management" element={

@@ -169,6 +169,7 @@ export const paymentService = {
         name: payment.senderBank.name,
         shortName: '',
         address: '',
+        logoUrl: null,
         createdAt: '',
         updatedAt: ''
       } : undefined,
@@ -177,6 +178,7 @@ export const paymentService = {
         name: payment.receiverBank.name,
         shortName: '',
         address: '',
+        logoUrl: null,
         createdAt: '',
         updatedAt: ''
       } : undefined
@@ -282,6 +284,7 @@ export const paymentService = {
         name: data.senderBank.name,
         shortName: '',
         address: '',
+        logoUrl: null,
         createdAt: '',
         updatedAt: ''
       } : undefined,
@@ -290,6 +293,7 @@ export const paymentService = {
         name: data.receiverBank.name,
         shortName: '',
         address: '',
+        logoUrl: null,
         createdAt: '',
         updatedAt: ''
       } : undefined
@@ -1197,6 +1201,39 @@ export const paymentService = {
     } catch (error) {
       console.error('❌ Error in getOverduePaymentsForMonth:', error)
       return { count: 0, amount: 0 }
+    }
+  },
+
+  async getRecentBankUsage(limit = 3): Promise<{ senderBankIds: number[]; receiverBankIds: number[] }> {
+    try {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('sender_bank_id, receiver_bank_id')
+        .eq('payment_method', 'bank_transfer')
+        .order('created_at', { ascending: false })
+        .limit(500)
+
+      if (error) throw error
+
+      const senderBankIds: number[] = []
+      const receiverBankIds: number[] = []
+
+      for (const payment of data || []) {
+        if (payment.sender_bank_id && !senderBankIds.includes(payment.sender_bank_id) && senderBankIds.length < limit) {
+          senderBankIds.push(payment.sender_bank_id)
+        }
+        if (payment.receiver_bank_id && !receiverBankIds.includes(payment.receiver_bank_id) && receiverBankIds.length < limit) {
+          receiverBankIds.push(payment.receiver_bank_id)
+        }
+        if (senderBankIds.length >= limit && receiverBankIds.length >= limit) {
+          break
+        }
+      }
+
+      return { senderBankIds, receiverBankIds }
+    } catch (error) {
+      console.error('Error fetching recent bank usage:', error)
+      return { senderBankIds: [], receiverBankIds: [] }
     }
   }
 }

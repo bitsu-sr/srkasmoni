@@ -13,9 +13,11 @@ import {
   LayoutGrid,
   Table as TableIcon,
   ArrowLeftRight,
-  FileText
+  FileText,
+  Lock,
+  Unlock
 } from 'lucide-react'
-import type { Group, GroupMember, GroupMemberFormData } from '../types/member'
+import type { Group, GroupMember, GroupMemberFormData, GroupStatus } from '../types/member'
 import { groupService } from '../services/groupService'
 import { memberService } from '../services/memberService'
 import { paymentService } from '../services/paymentService'
@@ -61,6 +63,7 @@ const GroupDetails = () => {
   const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [exportPdfSuccess, setExportPdfSuccess] = useState<string | null>(null)
   const [exportPdfError, setExportPdfError] = useState<string | null>(null)
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
 
   useEffect(() => {
     try {
@@ -245,6 +248,22 @@ const GroupDetails = () => {
     } catch (err) {
       setError('Failed to update group')
       console.error('Error updating group:', err)
+    }
+  }
+
+  const handleStatusChange = async (nextStatus: GroupStatus) => {
+    if (!group || isUpdatingStatus) return
+    if (nextStatus === 'available' && group.status !== 'closed') return
+
+    try {
+      setIsUpdatingStatus(true)
+      const updatedGroup = await groupService.updateGroup(group.id, { status: nextStatus })
+      setGroup(updatedGroup)
+    } catch (err) {
+      setError(`Failed to mark group as ${nextStatus}`)
+      console.error('Error updating group status:', err)
+    } finally {
+      setIsUpdatingStatus(false)
     }
   }
 
@@ -580,6 +599,27 @@ const GroupDetails = () => {
               Back to Groups
             </button>
             <div className="header-actions">
+              {group.status === 'available' ? (
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => handleStatusChange('closed')}
+                  disabled={isUpdatingStatus}
+                  title="Mark this group as closed"
+                >
+                  <Lock size={16} />
+                  {isUpdatingStatus ? 'Updating...' : 'Mark as Closed'}
+                </button>
+              ) : (
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => handleStatusChange('available')}
+                  disabled={isUpdatingStatus}
+                  title="Reopen this group as available"
+                >
+                  <Unlock size={16} />
+                  {isUpdatingStatus ? 'Updating...' : 'Mark as Available'}
+                </button>
+              )}
               <button className="btn btn-secondary" onClick={() => setShowEditModal(true)}>
                 <Edit size={16} />
                 Edit Group
@@ -590,7 +630,12 @@ const GroupDetails = () => {
               </button>
             </div>
           </div>
-          <h1 className="page-title">{group.name}</h1>
+          <div className="group-details-title-row">
+            <h1 className="page-title">{group.name}</h1>
+            <span className={`group-status-badge group-status-${group.status}`}>
+              {group.status === 'available' ? 'Available' : 'Closed'}
+            </span>
+          </div>
           {group.description && <p className="page-subtitle">{group.description}</p>}
         </div>
       </div>
@@ -647,18 +692,9 @@ const GroupDetails = () => {
                     : 'N/A'
                   }
                 </p>
-              </div>
-            </div>
-
-            <div className="overview-card">
-              <div className="overview-icon">
-                <Calendar size={24} />
-              </div>
-              <div className="overview-content">
-                <h3>Period</h3>
-                <p className="overview-value">
-                  {formatDateRange(group.startDate, group.endDate)}
-                </p>
+                {group.startDate && group.endDate && (
+                  <p className="overview-period">{formatDateRange(group.startDate, group.endDate)}</p>
+                )}
               </div>
             </div>
           </div>

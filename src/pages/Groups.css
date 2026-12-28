@@ -577,6 +577,104 @@
   justify-content: center;
 }
 
+/* Summary Stats */
+.groups-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 24px;
+}
+
+.groups-stat-card {
+  width: 100%;
+  min-height: 132px;
+  padding: 20px 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.groups-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.groups-stat-card:focus-visible {
+  outline: 2px solid #166534;
+  outline-offset: 3px;
+}
+
+.groups-stat-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  border-radius: 10px;
+}
+
+.groups-stat-label {
+  display: block;
+  color: #6b7280;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.groups-stat-value {
+  display: block;
+  margin-top: 4px;
+  color: #111827;
+  font-size: 1.5rem;
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.groups-stat-card-active {
+  border-color: #bbf7d0;
+}
+
+.groups-stat-card-active .groups-stat-icon {
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.groups-stat-card-upcoming {
+  border-color: #bfdbfe;
+}
+
+.groups-stat-card-upcoming .groups-stat-icon {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.groups-stat-card-slots {
+  border-color: #fde68a;
+}
+
+.groups-stat-card-slots .groups-stat-icon {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.groups-stat-card-to-receive {
+  border-color: #ddd6fe;
+}
+
+.groups-stat-card-to-receive .groups-stat-icon {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.groups-stat-card-to-receive .groups-stat-value {
+  font-size: 1.15rem;
+}
+
 /* Groups Sections */
 .groups-section {
   margin-bottom: 32px;
@@ -987,7 +1085,17 @@
 /* Responsive Table */
 
 /* Responsive Design */
+@media (max-width: 1024px) {
+  .groups-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
+  .groups-stats {
+    grid-template-columns: 1fr;
+  }
+
   .groups-grid {
     grid-template-columns: 1fr;
   }

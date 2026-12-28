@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { X, User, Building2, Calendar, DollarSign, CreditCard, Banknote } from 'lucide-react'
+import { X, User, Building2, Calendar, DollarSign, CreditCard, Banknote, Clock, CheckCircle, BadgeCheck, XCircle } from 'lucide-react'
 import type { Payment, PaymentFormData } from '../types/payment'
 import type { Group } from '../types/member'
 import type { Bank } from '../types/bank'
@@ -12,12 +12,20 @@ import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { getDefaultPaymentNote } from '../utils/paymentNotes'
 import { normalizeGroupCurrency } from '../utils/currency'
+import BankLogo from './BankLogo'
 import './PaymentModal.css'
 
 const getLocalYearMonth = () => {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
+
+const STATUS_SHORTCUTS = [
+  { value: 'pending', label: 'Pending', icon: Clock },
+  { value: 'received', label: 'Received', icon: CheckCircle },
+  { value: 'settled', label: 'Settled', icon: BadgeCheck },
+  { value: 'not_paid', label: 'Not Paid', icon: XCircle }
+] as const
 
 const toDateInputValue = (value?: string | null) => (value ? String(value).slice(0, 10) : '')
 const toMonthInputValue = (value?: string | null) => (value ? String(value).slice(0, 7) : '')
@@ -111,6 +119,8 @@ const PaymentModal = ({ isOpen, onClose, onSave, payment, isEditing = false, pre
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([])
   const [memberSlots, setMemberSlots] = useState<PaymentSlot[]>([])
   const [banks, setBanks] = useState<Bank[]>([])
+  const [recentSenderBanks, setRecentSenderBanks] = useState<Bank[]>([])
+  const [recentReceiverBanks, setRecentReceiverBanks] = useState<Bank[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isInitialLoading, setIsInitialLoading] = useState(false)
   const [isWorkflowLoading, setIsWorkflowLoading] = useState(false)
@@ -176,13 +186,24 @@ const PaymentModal = ({ isOpen, onClose, onSave, payment, isEditing = false, pre
       const loadInitialData = async () => {
         try {
           // Load groups and banks in parallel
-          const [groupsData, banksData] = await Promise.all([
+          const [groupsData, banksData, recentBankUsage] = await Promise.all([
             groupService.getAllGroups(),
-            bankService.getAllBanks()
+            bankService.getAllBanks(),
+            paymentService.getRecentBankUsage(3)
           ])
           
           setGroups(groupsData)
           setBanks(banksData)
+          setRecentSenderBanks(
+            recentBankUsage.senderBankIds
+              .map(bankId => banksData.find(bank => bank.id === bankId))
+              .filter((bank): bank is Bank => Boolean(bank))
+          )
+          setRecentReceiverBanks(
+            recentBankUsage.receiverBankIds
+              .map(bankId => banksData.find(bank => bank.id === bankId))
+              .filter((bank): bank is Bank => Boolean(bank))
+          )
 
           // Load every membership once. The selected payment month filters this list.
           await loadAllMembersWithGroups(groupsData)
@@ -1755,6 +1776,23 @@ const PaymentModal = ({ isOpen, onClose, onSave, payment, isEditing = false, pre
                     </option>
                   ))}
                 </select>
+                {recentSenderBanks.length > 0 && (
+                  <div className="payment-modal-recent-banks">
+                    {recentSenderBanks.map(bank => (
+                      <button
+                        key={`sender-recent-${bank.id}`}
+                        type="button"
+                        className={`payment-modal-recent-bank ${formData.senderBankId === bank.id ? 'active' : ''}`}
+                        onClick={() => handleInputChange('senderBankId', bank.id)}
+                        title={bank.name}
+                        aria-label={`Select ${bank.name} as sender bank`}
+                      >
+                        <BankLogo name={bank.name} logoUrl={bank.logoUrl} size="sm" />
+                        <span>{bank.shortName}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {errors.senderBankId && <span className="payment-modal-error-message">{errors.senderBankId}</span>}
               </div>
 
@@ -1777,6 +1815,23 @@ const PaymentModal = ({ isOpen, onClose, onSave, payment, isEditing = false, pre
                     </option>
                   ))}
                 </select>
+                {recentReceiverBanks.length > 0 && (
+                  <div className="payment-modal-recent-banks">
+                    {recentReceiverBanks.map(bank => (
+                      <button
+                        key={`receiver-recent-${bank.id}`}
+                        type="button"
+                        className={`payment-modal-recent-bank ${formData.receiverBankId === bank.id ? 'active' : ''}`}
+                        onClick={() => handleInputChange('receiverBankId', bank.id)}
+                        title={bank.name}
+                        aria-label={`Select ${bank.name} as receiver bank`}
+                      >
+                        <BankLogo name={bank.name} logoUrl={bank.logoUrl} size="sm" />
+                        <span>{bank.shortName}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {errors.receiverBankId && <span className="payment-modal-error-message">{errors.receiverBankId}</span>}
               </div>
             </>
@@ -1795,6 +1850,21 @@ const PaymentModal = ({ isOpen, onClose, onSave, payment, isEditing = false, pre
               <option value="received">Received</option>
               <option value="settled">Settled</option>
             </select>
+            <div className="payment-modal-status-shortcuts">
+              {STATUS_SHORTCUTS.map(({ value, label, icon: Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`payment-modal-status-shortcut payment-modal-status-shortcut-${value} ${(formData.status || 'pending') === value ? 'active' : ''}`}
+                  onClick={() => handleInputChange('status', value)}
+                  title={label}
+                  aria-label={`Set status to ${label}`}
+                >
+                  <Icon size={16} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Notes */}

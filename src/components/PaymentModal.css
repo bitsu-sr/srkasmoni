@@ -32,14 +32,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24px 24px 0 24px;
+  padding: 14px 16px 12px 16px;
   border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 20px;
 }
 
 .payment-modal-header h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 600;
   color: #111827;
 }
@@ -71,8 +70,8 @@
 .payment-modal-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 24px;
-  padding: 24px 24px 0 24px;
+  gap: 12px 16px;
+  padding: 14px 16px 0 16px;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
@@ -81,7 +80,8 @@
 .payment-modal-form-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
+  margin-bottom: 0;
 }
 
 .payment-modal-form-group.full-width {
@@ -95,6 +95,7 @@
   font-weight: 600;
   color: var(--text);
   font-size: 0.875rem;
+  margin-bottom: 0;
 }
 
 .payment-modal-form-group label svg {
@@ -109,7 +110,7 @@
 .payment-modal-form-group select,
 .payment-modal-form-group input,
 .payment-modal-form-group textarea {
-  padding: 12px 16px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 0.875rem;
@@ -118,6 +119,11 @@
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
   width: 100%;
   max-width: 100%;
+}
+
+.payment-modal-form-group textarea {
+  min-height: 64px;
+  resize: vertical;
 }
 
 .payment-modal-form-group select:focus,
@@ -174,7 +180,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 8px 12px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -205,8 +211,8 @@
   background-color: #fef3c7;
   border: 1px solid #f59e0b;
   border-radius: 8px;
-  padding: 16px;
-  margin: 20px 0;
+  padding: 10px 12px;
+  margin: 4px 0;
 }
 
 .payment-modal-duplicate-warning.full-width {
@@ -226,12 +232,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
+  padding: 12px 16px;
   border-top: 1px solid var(--border);
   background: white;
   position: sticky;
   bottom: 0;
-  margin: 0 -24px 0 -24px;
+  margin: 0 -16px 0 -16px;
   box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
   grid-column: 1 / -1;
 }
@@ -251,7 +257,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 6px 12px;
   background-color: #f0f9ff;
   border: 1px solid #0ea5e9;
   border-radius: 8px;
@@ -273,8 +279,8 @@
   background: #fef3c7;
   border: 1px solid #f59e0b;
   border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 20px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
 }
 
 .payment-modal-permission-warning.full-width {
@@ -292,12 +298,12 @@
 }
 
 .payment-modal-form-actions .payment-modal-btn {
-  min-width: 120px;
+  min-width: 108px;
 }
 
 /* Button Styles */
 .payment-modal-btn {
-  padding: 12px 24px;
+  padding: 8px 16px;
   border: none;
   border-radius: 8px;
   font-size: 0.875rem;
@@ -336,6 +342,109 @@
   box-shadow: 0 4px 6px -1px rgba(22, 101, 52, 0.2);
 }
 
+.payment-modal-recent-banks {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.payment-modal-recent-bank {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--secondary);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.payment-modal-recent-bank span {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.payment-modal-recent-bank:hover {
+  border-color: var(--primary);
+  background: #f8fff9;
+}
+
+.payment-modal-recent-bank.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12);
+  background: #f0fdf4;
+}
+
+.payment-modal-status-shortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.payment-modal-status-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--secondary);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.payment-modal-status-shortcut span {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.payment-modal-status-shortcut-pending {
+  color: #b45309;
+}
+
+.payment-modal-status-shortcut-received {
+  color: #047857;
+}
+
+.payment-modal-status-shortcut-settled {
+  color: #1d4ed8;
+}
+
+.payment-modal-status-shortcut-not_paid {
+  color: #b91c1c;
+}
+
+.payment-modal-status-shortcut:hover {
+  border-color: currentColor;
+}
+
+.payment-modal-status-shortcut.active {
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.12);
+}
+
+.payment-modal-status-shortcut-pending.active {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.payment-modal-status-shortcut-received.active {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.payment-modal-status-shortcut-settled.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.payment-modal-status-shortcut-not_paid.active {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
 /* Responsive Design */
 @media (min-width: 1200px) {
   .payment-modal-content {
@@ -359,13 +468,15 @@
 
   .payment-modal-form {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 10px;
   }
 
   .payment-modal-form-group select,
   .payment-modal-form-group input,
-  .payment-modal-form-group textarea {
-    padding: 10px 14px;
+  .payment-modal-form-group textarea,
+  .searchable-dropdown-input,
+  .workflow-dropdown {
+    padding: 8px 12px;
     font-size: 16px; /* Prevent zoom on iOS */
   }
 
@@ -378,11 +489,29 @@
     padding: 10px 14px;
   }
 
+  .payment-modal-recent-bank {
+    padding: 4px;
+    gap: 0;
+  }
+
+  .payment-modal-recent-bank span {
+    display: none;
+  }
+
+  .payment-modal-status-shortcut {
+    padding: 6px;
+    gap: 0;
+  }
+
+  .payment-modal-status-shortcut span {
+    display: none;
+  }
+
   .payment-modal-form-actions {
     flex-direction: column;
-    gap: 16px;
+    gap: 10px;
     margin: 0; /* Avoid horizontal overflow from negative margins */
-    padding: 16px; /* Reduce padding on small screens */
+    padding: 12px; /* Reduce padding on small screens */
   }
 
   .payment-modal-actions-left {
@@ -441,10 +570,10 @@
 
 .searchable-dropdown-input {
   width: 100%;
-  padding: 0.75rem;
+  padding: 8px 12px;
   border: 1px solid #ddd;
   border-radius: 6px;
-  font-size: 1rem;
+  font-size: 0.875rem;
   transition: border-color 0.2s ease;
   background-color: white;
 }
@@ -475,7 +604,7 @@
 }
 
 .searchable-dropdown-item {
-  padding: 0.75rem;
+  padding: 8px 12px;
   cursor: pointer;
   border-bottom: 1px solid #f0f0f0;
   transition: background-color 0.2s ease;
@@ -514,12 +643,12 @@
 .multi-group-selection {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  max-height: 300px;
+  gap: 0.5rem;
+  max-height: 220px;
   overflow-y: auto;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
-  padding: 1rem;
+  padding: 0.6rem;
   background-color: #f9f9f9;
   width: 100%;
 }
@@ -527,8 +656,8 @@
 .multi-group-item {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem;
+  gap: 0.35rem;
+  padding: 0.5rem 0.65rem;
   border: 1px solid #ddd;
   border-radius: 6px;
   background-color: white;
@@ -685,7 +814,7 @@
   font-style: italic;
   font-size: 0.875rem;
   text-align: center;
-  padding: 2rem;
+  padding: 1rem;
   background-color: #f9f9f9;
   border-radius: 8px;
   border: 1px dashed #ddd;
@@ -705,14 +834,17 @@
 
 .payment-modal-loading {
   text-align: center;
-  padding: 2rem;
+  padding: 1rem;
   color: #666;
   font-style: italic;
 }
 
 /* Workflow Selection Styles */
 .workflow-selection-section {
-  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 0;
 }
 
 .workflow-selection-section label {
@@ -721,26 +853,26 @@
   gap: 0.5rem;
   font-weight: 600;
   color: #333;
-  margin-bottom: 0.5rem;
-  font-size: 0.95rem;
+  margin-bottom: 0;
+  font-size: 0.875rem;
 }
 
 .workflow-dropdown {
   width: 100%;
-  padding: 0.75rem 1rem;
+  padding: 8px 12px;
   border: 2px solid #e0e0e0;
   border-radius: 8px;
   background-color: white;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   color: #333;
   cursor: pointer;
   transition: all 0.2s ease;
   appearance: none;
   background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
-  background-position: right 1rem center;
+  background-position: right 0.75rem center;
   background-size: 16px;
-  padding-right: 3rem;
+  padding-right: 2.25rem;
 }
 
 .workflow-dropdown:hover {

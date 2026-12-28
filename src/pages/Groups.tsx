@@ -120,18 +120,17 @@ const Groups = () => {
   }
 
   // Separate groups into active, upcoming, and closed based on selected month
-  const getGroupSections = () => {
+  const { activeGroups, upcomingGroups, closedGroups } = useMemo(() => {
     const currentMonth = selectedMonth || new Date().toISOString().split('T')[0].substring(0, 7)
-    
-    const activeGroups: GroupWithDetails[] = []
-    const upcomingGroups: GroupWithDetails[] = []
-    const closedGroups: GroupWithDetails[] = []
-    
+    const nextActive: GroupWithDetails[] = []
+    const nextUpcoming: GroupWithDetails[] = []
+    const nextClosed: GroupWithDetails[] = []
+
     groups.forEach(group => {
       if (group.startDate) {
         const startMonth = group.startDate.substring(0, 7)
         if (currentMonth < startMonth) {
-          upcomingGroups.push(group)
+          nextUpcoming.push(group)
           return
         }
       }
@@ -139,16 +138,51 @@ const Groups = () => {
       if (group.endDate) {
         const endMonth = group.endDate.substring(0, 7)
         if (currentMonth > endMonth) {
-          closedGroups.push(group)
+          nextClosed.push(group)
           return
         }
       }
 
-      activeGroups.push(group)
+      nextActive.push(group)
     })
-    
-    return { activeGroups, upcomingGroups, closedGroups }
-  }
+
+    return {
+      activeGroups: nextActive,
+      upcomingGroups: nextUpcoming,
+      closedGroups: nextClosed
+    }
+  }, [groups, selectedMonth])
+
+  const groupStats = useMemo(() => {
+    const activeSlots = activeGroups.reduce(
+      (sum, group) => sum + (group.slotsInfo?.total || group.members?.length || 0),
+      0
+    )
+
+    const totalsByCurrency = new Map<string, number>()
+    activeGroups.forEach(group => {
+      const duration =
+        group.duration ||
+        (group.startDate && group.endDate ? calculateDuration(group.startDate, group.endDate) : 0)
+      const amount = (group.monthlyAmount || 0) * duration
+      const currency = normalizeGroupCurrency(group.currency)
+      totalsByCurrency.set(currency, (totalsByCurrency.get(currency) || 0) + amount)
+    })
+
+    const totalToReceiveLabel =
+      totalsByCurrency.size === 0
+        ? formatGroupAmount(0, 'SRD')
+        : Array.from(totalsByCurrency.entries())
+            .map(([currency, amount]) => formatGroupAmount(amount, currency))
+            .join(' · ')
+
+    return {
+      activeCount: activeGroups.length,
+      upcomingCount: upcomingGroups.length,
+      activeSlots,
+      totalToReceiveLabel
+    }
+  }, [activeGroups, upcomingGroups])
 
   // Sort groups based on current sort field and direction
   const getSortedGroups = (groupsToSort: GroupWithDetails[]) => {
@@ -717,7 +751,7 @@ const Groups = () => {
     const rowClass = isInactive ? 'group-row-inactive' : undefined
 
     return (
-      <div className={sectionClass}>
+      <div className={sectionClass} id={`groups-section-${sectionKey}`}>
         <div className="groups-section-header">
           <h2 className="groups-section-title">{title}</h2>
           <div className="groups-section-header-actions">
@@ -934,6 +968,56 @@ const Groups = () => {
         <div className="groups-month-filter-container">
           <MonthFilter selectedMonth={selectedMonth} onMonthChange={updateMonth} />
         </div>
+
+        <div className="groups-stats" aria-label="Group totals">
+          {[
+            {
+              key: 'active',
+              label: t('groups.stats.active'),
+              value: groupStats.activeCount.toLocaleString(),
+              icon: <Users size={18} />,
+              scrollTo: 'groups-section-active'
+            },
+            {
+              key: 'upcoming',
+              label: t('groups.stats.upcoming'),
+              value: groupStats.upcomingCount.toLocaleString(),
+              icon: <Calendar size={18} />,
+              scrollTo: 'groups-section-upcoming'
+            },
+            {
+              key: 'slots',
+              label: t('groups.stats.slots'),
+              value: groupStats.activeSlots.toLocaleString(),
+              icon: <Grid size={18} />,
+              scrollTo: 'groups-section-active'
+            },
+            {
+              key: 'to-receive',
+              label: t('groups.stats.totalToReceive'),
+              value: groupStats.totalToReceiveLabel,
+              icon: <DollarSign size={18} />,
+              scrollTo: 'groups-section-active'
+            }
+          ].map((stat) => (
+            <button
+              key={stat.key}
+              type="button"
+              className={`groups-stat-card groups-stat-card-${stat.key}`}
+              onClick={() => {
+                document.getElementById(stat.scrollTo)?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start'
+                })
+              }}
+            >
+              <div className="groups-stat-icon">{stat.icon}</div>
+              <span className="groups-stat-label">{stat.label}</span>
+              <strong className="groups-stat-value">{stat.value}</strong>
+            </button>
+          ))}
+        </div>
+
         {/* Header Actions - Only show for admins */}
         {isAdmin && (
           <div className="groups-page-actions">
@@ -1109,7 +1193,6 @@ const Groups = () => {
 
         {/* Groups Display */}
         {(() => {
-          const { activeGroups, upcomingGroups, closedGroups } = getGroupSections()
           const sortedActiveGroups = getSortedGroups(activeGroups)
           const sortedUpcomingGroups = getSortedGroups(upcomingGroups)
           const sortedClosedGroups = getSortedGroups(closedGroups)

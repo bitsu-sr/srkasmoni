@@ -32,7 +32,14 @@ if (hasValidCredentials) {
         insert: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
         update: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
         delete: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') })
-      })
+      }),
+      storage: {
+        from: () => ({
+          upload: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
+          remove: () => Promise.resolve({ data: null, error: null }),
+          getPublicUrl: () => ({ data: { publicUrl: '' } })
+        })
+      }
     }
   }
 } else {
@@ -43,7 +50,14 @@ if (hasValidCredentials) {
       insert: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
       update: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
       delete: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') })
-    })
+    }),
+    storage: {
+      from: () => ({
+        upload: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
+        remove: () => Promise.resolve({ data: null, error: null }),
+        getPublicUrl: () => ({ data: { publicUrl: '' } })
+      })
+    }
   }
 }
 

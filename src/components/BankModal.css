@@ -63,6 +63,35 @@
   margin-bottom: 20px;
 }
 
+.optional-label {
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.bank-logo-upload {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bank-logo-upload-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.bank-logo-upload-controls .btn {
+  padding: 8px 12px;
+}
+
+.bank-logo-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
 .form-group label {
   display: block;
   margin-bottom: 8px;
@@ -169,5 +198,10 @@
   .modal-actions .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .bank-logo-upload {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

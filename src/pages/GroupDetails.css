@@ -113,6 +113,46 @@
   color: #111827;
 }
 
+.overview-period {
+  margin: 6px 0 0 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #6b7280;
+  line-height: 1.3;
+}
+
+.group-details-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.group-details-title-row .page-title {
+  margin: 0;
+}
+
+.group-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.group-status-available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.group-status-closed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 /* Members Section */
 .members-section {
   background: white;
