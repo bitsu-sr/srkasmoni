@@ -3,12 +3,12 @@ import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 import { Payout } from '../types/payout';
 import { PaymentSlot } from '../types/paymentSlot';
-import { Payment } from '../types/payment';
+import { Payment, PaymentFilters } from '../types/payment';
 import type { Group, GroupMember } from '../types/member';
 import type { GroupWithDetails } from './groupsOptimizedService';
 import { formatMemberName } from '../utils/memberName';
 import { formatGroupAmount } from '../utils/currency';
-import { formatMonthYear } from '../utils/dateUtils';
+import { formatMonthYear, formatPaymentDate } from '../utils/dateUtils';
 
 // Type for unpaid slots with member and group info
 interface UnpaidSlot extends PaymentSlot {
@@ -1871,6 +1871,180 @@ export const pdfService = {
       } catch (error) {
         reject(error)
       }
+    })
+  },
+
+  async generatePaymentsListPDF(payments: Payment[], filters: PaymentFilters = {}): Promise<void> {
+    const statusLabels: Record<string, string> = {
+      not_paid: 'Not Paid',
+      pending: 'Pending',
+      received: 'Received',
+      settled: 'Settled'
+    }
+    const statusColors: Record<string, string> = {
+      not_paid: '#b91c1c',
+      pending: '#b45309',
+      received: '#047857',
+      settled: '#1d4ed8'
+    }
+    const methodLabels: Record<string, string> = {
+      cash: 'Cash',
+      bank_transfer: 'Bank Transfer'
+    }
+    const formatSrd = (amount: number) => `SRD ${amount.toLocaleString()}`
+    const formatSlot = (monthDate?: string) => {
+      if (!monthDate) return 'N/A'
+      if (monthDate.length !== 7) return monthDate
+      const [year, month] = monthDate.split('-')
+      return `${month}-${year}`
+    }
+
+    const first = payments[0]
+    const activeFilters: string[] = []
+    if (filters.paymentMonth) activeFilters.push(`Payment Month: ${formatMonthYear(filters.paymentMonth)}`)
+    if (filters.search?.trim()) activeFilters.push(`Search: "${filters.search.trim()}"`)
+    if (filters.status) activeFilters.push(`Status: ${statusLabels[filters.status] || filters.status}`)
+    if (filters.paymentMethod) activeFilters.push(`Payment Method: ${methodLabels[filters.paymentMethod] || filters.paymentMethod}`)
+    if (filters.groupId) activeFilters.push(`Group: ${first?.group?.name || filters.groupId}`)
+    if (filters.slotMonth) activeFilters.push(`Slot: ${formatSlot(filters.slotMonth)}`)
+    if (filters.memberId) {
+      const memberName = [first?.member?.firstName, first?.member?.lastName].filter(Boolean).join(' ')
+      activeFilters.push(`Member: ${memberName || filters.memberId}`)
+    }
+    if (filters.receiverBankId) activeFilters.push(`Receiver's Bank: ${first?.receiverBank?.name || filters.receiverBankId}`)
+    if (filters.startDate) activeFilters.push(`From: ${formatPaymentDate(filters.startDate)}`)
+    if (filters.endDate) activeFilters.push(`To: ${formatPaymentDate(filters.endDate)}`)
+
+    const headerCell = (text: string, alignment: 'left' | 'right' | 'center' = 'left'): TableCell => ({
+      text,
+      bold: true,
+      fillColor: '#007000',
+      color: 'white',
+      alignment
+    })
+
+    const body: TableCell[][] = [[
+      headerCell('#', 'center'),
+      headerCell('Payment Date'),
+      headerCell('First Name'),
+      headerCell('Last Name'),
+      headerCell('Group'),
+      headerCell('Slot'),
+      headerCell('Amount', 'right'),
+      headerCell("Sender's Bank"),
+      headerCell("Receiver's Bank"),
+      headerCell('Status')
+    ]]
+
+    payments.forEach((payment, index) => {
+      const isBankTransfer = payment.paymentMethod === 'bank_transfer'
+      body.push([
+        { text: String(index + 1), alignment: 'center' },
+        formatPaymentDate(payment.paymentDate),
+        payment.member?.firstName || 'N/A',
+        payment.member?.lastName || 'N/A',
+        payment.group?.name || 'N/A',
+        formatSlot(payment.slot?.monthDate),
+        { text: formatSrd(payment.amount), alignment: 'right' },
+        isBankTransfer ? (payment.senderBank?.name || 'N/A') : 'N/A',
+        isBankTransfer ? (payment.receiverBank?.name || 'N/A') : 'N/A',
+        {
+          text: statusLabels[payment.status] || payment.status,
+          bold: true,
+          color: statusColors[payment.status] || '#111827'
+        }
+      ])
+    })
+
+    const totalAmount = payments.reduce((sum, payment) => sum + payment.amount, 0)
+    const summaryFill = '#f0fdf4'
+    const summaryCell = (): TableCell => ({ text: '', fillColor: summaryFill })
+    body.push([
+      { text: 'Total', bold: true, colSpan: 6, fillColor: summaryFill },
+      summaryCell(),
+      summaryCell(),
+      summaryCell(),
+      summaryCell(),
+      summaryCell(),
+      { text: formatSrd(totalAmount), bold: true, alignment: 'right', fillColor: summaryFill },
+      { text: '', colSpan: 3, fillColor: summaryFill },
+      summaryCell(),
+      summaryCell()
+    ])
+
+    const docDefinition: TDocumentDefinitions = {
+      pageSize: 'A4',
+      pageOrientation: 'landscape',
+      pageMargins: [28, 50, 28, 40],
+      header: {
+        text: 'Sranan Kasmoni - Payments Report',
+        style: 'header',
+        alignment: 'center',
+        margin: [0, 14]
+      },
+      footer: (currentPage, pageCount) => ({
+        text: `Page ${currentPage} of ${pageCount}`,
+        alignment: 'right',
+        margin: [0, 10, 28, 0],
+        fontSize: 9
+      }),
+      content: [
+        {
+          text: `Generated on: ${new Date().toLocaleString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          })}`,
+          fontSize: 9,
+          alignment: 'right',
+          margin: [0, 0, 0, 8]
+        },
+        {
+          text: [
+            { text: 'Filters: ', bold: true },
+            activeFilters.length > 0 ? activeFilters.join('  |  ') : 'None'
+          ],
+          fontSize: 10,
+          margin: [0, 0, 0, 6]
+        },
+        {
+          text: `${payments.length} payment${payments.length !== 1 ? 's' : ''}  |  Total: ${formatSrd(totalAmount)}`,
+          fontSize: 10,
+          bold: true,
+          margin: [0, 0, 0, 12]
+        },
+        {
+          fontSize: 8,
+          table: {
+            headerRows: 1,
+            dontBreakRows: true,
+            widths: [18, 52, '*', '*', 60, 40, 60, '*', '*', 44],
+            body
+          },
+          layout: {
+            fillColor: (rowIndex: number) => {
+              if (rowIndex === 0 || rowIndex === body.length - 1) return null
+              return rowIndex % 2 === 0 ? '#f9fafb' : null
+            },
+            hLineWidth: () => 0.5,
+            vLineWidth: () => 0.5,
+            hLineColor: () => '#cccccc',
+            vLineColor: () => '#cccccc'
+          }
+        }
+      ],
+      styles: {
+        header: { fontSize: 14, bold: true, color: '#007000' }
+      }
+    }
+
+    const monthPart = filters.paymentMonth ? `${filters.paymentMonth}-` : ''
+    const fileName = `payments-${monthPart}${new Date().toLocaleDateString('en-CA')}.pdf`
+    await new Promise<void>((resolve) => {
+      pdfMake.createPdf(docDefinition).download(fileName, () => resolve())
     })
   },
 

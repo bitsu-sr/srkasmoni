@@ -190,7 +190,25 @@
 .payments-section-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
+}
+
+.payments-btn.payments-btn-export {
+  padding: 8px 14px;
+  border: 1px solid var(--primary);
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.payments-btn.payments-btn-export:hover:not(:disabled) {
+  background: var(--primary);
+  color: white;
+}
+
+.payments-btn.payments-btn-export:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .payments-total-count {

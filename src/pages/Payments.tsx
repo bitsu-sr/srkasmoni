@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, DollarSign, CheckCircle, Clock } from 'lucide-react'
+import { Plus, DollarSign, CheckCircle, Clock, Download } from 'lucide-react'
 import type { Payment, PaymentFormData, PaymentStats, PaymentFilters as PaymentFiltersType } from '../types/payment'
 import { paymentService } from '../services/paymentService'
 import PaymentModal from '../components/PaymentModal'
@@ -66,6 +66,7 @@ const Payments = () => {
   const [showReceiptModal, setShowReceiptModal] = useState(false)
   const [savedPayment, setSavedPayment] = useState<Payment | null>(null)
   const [isGeneratingReceipt, setIsGeneratingReceipt] = useState(false)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1)
@@ -435,6 +436,20 @@ const Payments = () => {
   const endIndex = startIndex + pageSize
   const currentPageData = sortedPayments.slice(startIndex, endIndex)
 
+  const handleExportPdf = async () => {
+    if (isLoading || sortedPayments.length === 0) return
+
+    try {
+      setIsExportingPdf(true)
+      await pdfService.generatePaymentsListPDF(sortedPayments, filters)
+    } catch (error) {
+      console.error('Error exporting payments PDF:', error)
+      alert(t('payments.exportPdf.error'))
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }
+
   const handleClearFilters = () => {
     setFilters({ paymentMonth: new Date().toISOString().substring(0,7) })
     setCurrentPage(1) // Reset to first page when clearing filters
@@ -592,6 +607,16 @@ const Payments = () => {
               <span className="payments-total-count">
                 {payments.length} payment{payments.length !== 1 ? 's' : ''}
               </span>
+              <button
+                type="button"
+                className="payments-btn payments-btn-export"
+                onClick={handleExportPdf}
+                disabled={isLoading || isExportingPdf || sortedPayments.length === 0}
+                title={t('payments.exportPdf.title')}
+              >
+                <Download size={16} />
+                {isExportingPdf ? t('payments.exportPdf.generating') : t('payments.exportPdf')}
+              </button>
             </div>
           </div>
           
