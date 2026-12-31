@@ -397,6 +397,11 @@ const en: Translations = {
   'payouts.pagination.previous': 'Previous',
   'payouts.pagination.next': 'Next',
   'payouts.pagination.show': 'Show:',
+  'payouts.selection.selectPage': 'Select all rows on this page',
+  'payouts.selection.selectRow': 'Select payout for {name}',
+  'payouts.selection.count': '{count} selected',
+  'payouts.selection.toReceive': 'To Receive',
+  'payouts.selection.clear': 'Clear selection',
 
   // Payments Due page
   'paymentsDue.title': 'Payments Due',
@@ -832,6 +837,11 @@ const nl: Translations = {
   'payouts.pagination.previous': 'Vorige',
   'payouts.pagination.next': 'Volgende',
   'payouts.pagination.show': 'Toon:',
+  'payouts.selection.selectPage': 'Selecteer alle rijen op deze pagina',
+  'payouts.selection.selectRow': 'Selecteer uitbetaling voor {name}',
+  'payouts.selection.count': '{count} geselecteerd',
+  'payouts.selection.toReceive': 'Te ontvangen',
+  'payouts.selection.clear': 'Selectie wissen',
 
   // Payments Due page
   'paymentsDue.title': 'Openstaande betalingen',

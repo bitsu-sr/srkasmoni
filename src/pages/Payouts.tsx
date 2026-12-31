@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { 
   Search, 
@@ -103,6 +103,8 @@ const Payouts: React.FC = () => {
   const [isProcessingPayout, setIsProcessingPayout] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [selectedPayoutMonth, setSelectedPayoutMonth] = useState('')
+  const [selectedSlotIds, setSelectedSlotIds] = useState<number[]>([])
+  const selectAllCheckboxRef = useRef<HTMLInputElement>(null)
 
   // Member payment status modal state
   const [isMemberStatusModalOpen, setIsMemberStatusModalOpen] = useState(false)
@@ -207,6 +209,21 @@ const Payouts: React.FC = () => {
   const startIndex = (currentPage - 1) * pageSize
   const endIndex = startIndex + pageSize
   const currentPayouts = filteredPayouts.slice(startIndex, endIndex)
+
+  const selectedSlotIdSet = useMemo(() => new Set(selectedSlotIds), [selectedSlotIds])
+  const selectedPayouts = useMemo(
+    () => filteredPayouts.filter((payout) => selectedSlotIdSet.has(payout.slotId)),
+    [filteredPayouts, selectedSlotIdSet]
+  )
+  const selectedCount = selectedPayouts.length
+  const selectedToReceiveTotal = selectedPayouts.reduce(
+    (sum, payout) => sum + calculateToReceiveAmount(payout),
+    0
+  )
+  const currentPageSlotIds = currentPayouts.map((payout) => payout.slotId)
+  const currentPageAllSelected =
+    currentPageSlotIds.length > 0 && currentPageSlotIds.every((slotId) => selectedSlotIdSet.has(slotId))
+  const currentPageSomeSelected = currentPageSlotIds.some((slotId) => selectedSlotIdSet.has(slotId))
 
   // Fetch current user's member ID
   const fetchCurrentUserMemberId = useCallback(async () => {
@@ -389,6 +406,26 @@ const Payouts: React.FC = () => {
   useEffect(() => {
     setCurrentPage(1)
   }, [filterType, filterValue, statusFilter, sortField, sortDirection, selectedMonth])
+
+  // Clear selection when the month changes so totals never mix months
+  useEffect(() => {
+    setSelectedSlotIds([])
+  }, [selectedMonth])
+
+  // Drop selections that are no longer in the filtered list
+  useEffect(() => {
+    const visibleIds = new Set(filteredPayouts.map((payout) => payout.slotId))
+    setSelectedSlotIds((prev) => {
+      const next = prev.filter((slotId) => visibleIds.has(slotId))
+      return next.length === prev.length ? prev : next
+    })
+  }, [filteredPayouts])
+
+  useEffect(() => {
+    if (selectAllCheckboxRef.current) {
+      selectAllCheckboxRef.current.indeterminate = currentPageSomeSelected && !currentPageAllSelected
+    }
+  }, [currentPageSomeSelected, currentPageAllSelected])
 
   // Save calculated amount to database
   const saveCalculatedAmountToDatabase = async (calculatedAmount: number, settledDeductionEnabled: boolean) => {
@@ -931,6 +968,25 @@ const Payouts: React.FC = () => {
     setSelectedMonth(`${year}-${month.toString().padStart(2, '0')}`)
   }
 
+  const togglePayoutSelection = (slotId: number) => {
+    setSelectedSlotIds((prev) =>
+      prev.includes(slotId) ? prev.filter((id) => id !== slotId) : [...prev, slotId]
+    )
+  }
+
+  const toggleSelectCurrentPage = () => {
+    if (currentPageAllSelected) {
+      setSelectedSlotIds((prev) => prev.filter((slotId) => !currentPageSlotIds.includes(slotId)))
+      return
+    }
+
+    setSelectedSlotIds((prev) => Array.from(new Set([...prev, ...currentPageSlotIds])))
+  }
+
+  const clearSelection = () => {
+    setSelectedSlotIds([])
+  }
+
   if (loading) {
     return (
       <div className="payouts-page">
@@ -958,7 +1014,7 @@ const Payouts: React.FC = () => {
   }
 
   return (
-    <div className="payouts-page">
+    <div className={`payouts-page ${selectedCount > 0 ? 'payouts-page-has-selection-bar' : ''}`}>
       {/* Header */}
       <div className="payouts-header">
         <div className="payouts-header-content">
@@ -1152,6 +1208,17 @@ const Payouts: React.FC = () => {
         <table className="payouts-table">
           <thead className="payouts-table-header">
             <tr>
+              <th className="payouts-table-header-cell col-select">
+                <input
+                  ref={selectAllCheckboxRef}
+                  type="checkbox"
+                  className="payouts-select-checkbox"
+                  checked={currentPageAllSelected}
+                  onChange={toggleSelectCurrentPage}
+                  disabled={currentPayouts.length === 0}
+                  aria-label={tt('payouts.selection.selectPage', 'Select all rows on this page')}
+                />
+              </th>
               <th 
                 className="payouts-table-header-cell sortable col-member"
                 onClick={() => handleSort('memberName')}
@@ -1215,7 +1282,7 @@ const Payouts: React.FC = () => {
           <tbody className="payouts-table-body">
             {currentPayouts.length === 0 ? (
               <tr className="payouts-table-empty-row">
-                <td colSpan={8} className="payouts-table-empty-cell">
+                <td colSpan={9} className="payouts-table-empty-cell">
                   <div className="payouts-empty-state">
                     <p>{t('payouts.empty.title').replace('{month}', selectedMonthDisplay)}</p>
                     <p>{t('payouts.empty.desc')}</p>
@@ -1226,8 +1293,22 @@ const Payouts: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              currentPayouts.map((payout) => (
-                <tr key={payout.slotId} className={`payouts-table-row ${payout.payout ? 'payouts-table-row-paid' : ''}`}>
+              currentPayouts.map((payout) => {
+                const isSelected = selectedSlotIdSet.has(payout.slotId)
+                return (
+                <tr
+                  key={payout.slotId}
+                  className={`payouts-table-row ${payout.payout ? 'payouts-table-row-paid' : ''} ${isSelected ? 'payouts-table-row-selected' : ''}`}
+                >
+                  <td className="payouts-table-cell col-select">
+                    <input
+                      type="checkbox"
+                      className="payouts-select-checkbox"
+                      checked={isSelected}
+                      onChange={() => togglePayoutSelection(payout.slotId)}
+                      aria-label={tt('payouts.selection.selectRow', 'Select payout for {name}').replace('{name}', payout.memberName)}
+                    />
+                  </td>
                   <td className="payouts-table-cell col-member">
                     <div className="payouts-member-info">
                       {payout.memberId ? (
@@ -1307,7 +1388,8 @@ const Payouts: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ))
+                )
+              })
             )}
           </tbody>
         </table>
@@ -1370,6 +1452,26 @@ const Payouts: React.FC = () => {
               <option value={100}>100</option>
             </select>
           </div>
+        </div>
+      )}
+
+      {selectedCount > 0 && (
+        <div className="payouts-selection-bar" role="status" aria-live="polite">
+          <div className="payouts-selection-bar-info">
+            <span className="payouts-selection-bar-count">
+              {tt('payouts.selection.count', '{count} selected').replace('{count}', String(selectedCount))}
+            </span>
+            <span className="payouts-selection-bar-total">
+              {tt('payouts.selection.toReceive', 'To Receive')}: SRD {selectedToReceiveTotal.toLocaleString()}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="payouts-selection-bar-clear"
+            onClick={clearSelection}
+          >
+            {tt('payouts.selection.clear', 'Clear selection')}
+          </button>
         </div>
       )}
 

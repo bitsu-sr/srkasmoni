@@ -7,6 +7,10 @@
   min-height: 100vh;
 }
 
+.payouts-page-has-selection-bar {
+  padding-bottom: 7rem;
+}
+
 /* Loading State */
 .payouts-loading {
   display: flex;
@@ -474,6 +478,40 @@
 
 .payouts-table-row-paid:hover {
   background-color: #bbf7d0 !important;
+}
+
+.payouts-table-row-selected {
+  background-color: #eff6ff;
+}
+
+.payouts-table-row-selected:hover {
+  background-color: #dbeafe;
+}
+
+.payouts-table-row-paid.payouts-table-row-selected {
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+
+.payouts-table-header-cell.col-select,
+.payouts-table-cell.col-select {
+  width: 48px;
+  min-width: 48px;
+  text-align: center;
+  vertical-align: middle;
+  padding-left: 0.75rem;
+  padding-right: 0.5rem;
+}
+
+.payouts-select-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+
+.payouts-select-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .payouts-table-cell {
@@ -1568,6 +1606,59 @@ a.payouts-entity-link:focus-visible {
   animation: payouts-spin 1s linear infinite;
 }
 
+/* Selection floating bar */
+.payouts-selection-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  width: min(720px, calc(100% - 2rem));
+  padding: 0.9rem 1.15rem;
+  background: #1e293b;
+  color: #f8fafc;
+  border-radius: 0.85rem;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+}
+
+.payouts-selection-bar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.payouts-selection-bar-count {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.payouts-selection-bar-total {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.payouts-selection-bar-clear {
+  flex-shrink: 0;
+  background: transparent;
+  color: #f8fafc;
+  border: 1px solid #64748b;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payouts-selection-bar-clear:hover {
+  background: #334155;
+  border-color: #94a3b8;
+}
+
 /* Responsive Design */
 @media (max-width: 1024px) {
   .payouts-page {
@@ -1614,6 +1705,17 @@ a.payouts-entity-link:focus-visible {
 }
 
 @media (max-width: 768px) {
+  .payouts-selection-bar {
+    bottom: 0.75rem;
+    width: calc(100% - 1rem);
+    padding: 0.8rem 0.9rem;
+    gap: 0.75rem;
+  }
+
+  .payouts-selection-bar-total {
+    font-size: 0.95rem;
+  }
+
   .payouts-header {
     flex-direction: column;
     gap: 1rem;
@@ -1678,12 +1780,19 @@ a.payouts-entity-link:focus-visible {
   }
   
   /* Force compact column widths (ensure actions don't overlap) */
+  .payouts-table-header .col-select,
+  .payouts-table-body .col-select {
+    width: 32px;
+    min-width: 32px;
+    padding-left: 0.35rem;
+    padding-right: 0.2rem;
+  }
   .payouts-table-header .col-member,
-  .payouts-table-body .col-member { width: 62%; }
+  .payouts-table-body .col-member { width: 48%; }
   .payouts-table-header .col-group,
-  .payouts-table-body .col-group { width: 26%; }
+  .payouts-table-body .col-group { width: 24%; }
   .payouts-table-header .col-actions,
-  .payouts-table-body .col-actions { width: 12%; min-width: 92px; }
+  .payouts-table-body .col-actions { width: 76px; min-width: 76px; }
 
   /* Keep actions compact and single-line */
   .payouts-actions {
@@ -1803,7 +1912,10 @@ a.payouts-entity-link:focus-visible {
   .payouts-header-actions,
   .payouts-filters,
   .payouts-pagination,
-  .payouts-actions {
+  .payouts-actions,
+  .payouts-selection-bar,
+  .payouts-table-header .col-select,
+  .payouts-table-body .col-select {
     display: none;
   }
   
